@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ShoppingBag, Store, Check } from "lucide-react-native";
 import StepDots from "../../components/auth/StepDots";
+import OnboardingHeader from "../../components/auth/OnboardingHeader";
 import { useTokens } from "../../theme/useTokens";
 import { useUser } from "../../hooks/userContextProvider";
 import { ensureBuyerRole } from "../../services/sections/roles";
@@ -145,6 +146,7 @@ export default function YourRole() {
 
   return (
     <SafeAreaView className="flex-1 bg-surface-page" edges={["top", "left", "right", "bottom"]}>
+      <OnboardingHeader backTo="/(onboarding)/yourName" />
       <View className="flex-1 px-6 pt-6">
         <StepDots total={2} current={2} className="mb-10" />
 

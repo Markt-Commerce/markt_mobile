@@ -24,6 +24,7 @@ import { uploadProfilePicture } from "../../services/sections/auth";
 import { logger } from "../../utils/logger";
 import Button from "../../components/button";
 import { SafeAreaView } from "react-native-safe-area-context";
+import OnboardingHeader from "../../components/auth/OnboardingHeader";
 import { useToast } from "../../components/ToastProvider";
 import * as ImagePicker from "expo-image-picker";
 import { useDebouncedCallback } from "../../hooks/useDebouncedCallback";
@@ -179,6 +180,7 @@ export default function UserInfoScreen() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         keyboardVerticalOffset={Platform.OS === "ios" ? 12 : 0}
       >
+        <OnboardingHeader />
         <ScrollView
           className="flex-1"
           contentContainerStyle={{
