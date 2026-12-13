@@ -27,6 +27,7 @@ import { checkUsername } from "../../services/sections/auth";
 import { Input } from "../../components/inputs";
 import Button from "../../components/button";
 import { SafeAreaView } from "react-native-safe-area-context";
+import OnboardingHeader from "../../components/auth/OnboardingHeader";
 import { useToast } from "../../components/ToastProvider";
 import * as ImagePicker from "expo-image-picker";
 import { useDebouncedCallback } from "../../hooks/useDebouncedCallback";
@@ -200,6 +201,7 @@ const ShopInformationScreen = () => {
         className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
+      <OnboardingHeader />
       <ScrollView
         className="flex-1"
           // Measured, and the screen lifts with the keyboard: these forms
