@@ -4,6 +4,7 @@ import { Image as ImageIcon } from "lucide-react-native";
 import { Order, OrderItem, SellerOrderItem } from "../models/orders";
 import { formatNaira } from "../utils/formatCurrency";
 import { formatStatus, statusTone } from "../utils/formatStatus";
+import { BUYER_STAGE_LABEL, buyerStage, buyerStageTone } from "../utils/buyerOrderStage";
 import { useTokens } from "../theme/useTokens";
 import { TONE_BG, TONE_TEXT } from "../theme/tone";
 
@@ -34,6 +35,7 @@ export default function OrderCard({ order, isSeller }: OrderCardProps) {
   let imageUri: string | undefined = undefined;
   let statusText = "";
   const rawStatus: string = (order as any)?.status ?? "";
+  let tone = statusTone(rawStatus);
   let progress: number | undefined = undefined;
 
   if (isSellerOrderItem(order)) {
@@ -52,7 +54,11 @@ export default function OrderCard({ order, isSeller }: OrderCardProps) {
     const val = order.total ?? order.subtotal ?? 0;
     priceText = typeof val === "number" ? formatNaira(val) : String(val ?? "");
     imageUri = firstItem?.product?.image_url ?? undefined;
-    statusText = formatStatus(order.status);
+    // The buyer's words, from the same mapping the order detail uses -- not
+    // the raw status ("Ready for delivery" meant "paid, seller not started").
+    const stage = buyerStage(order.status, order.delivery?.state);
+    statusText = BUYER_STAGE_LABEL[stage];
+    tone = buyerStageTone(stage);
   } else if (isOrderItem(order)) {
     // OrderItem (could be used in some contexts)
     title = order.product?.name ?? `Item ${order.product_id ?? ""}`;
@@ -109,8 +115,8 @@ export default function OrderCard({ order, isSeller }: OrderCardProps) {
               {priceText}
             </Text>
             {statusText ? (
-              <View className={`ml-2 px-2 py-0.5 rounded-full ${TONE_BG[statusTone(rawStatus)]}`}>
-                <Text className={`text-[11px] font-semibold ${TONE_TEXT[statusTone(rawStatus)]}`}>
+              <View className={`ml-2 px-2 py-0.5 rounded-full ${TONE_BG[tone]}`}>
+                <Text className={`text-[11px] font-semibold ${TONE_TEXT[tone]}`}>
                   {statusText}
                 </Text>
               </View>
