@@ -21,6 +21,22 @@ import { usePodCode } from "../../../hooks/usePodCode";
 import { useTokens } from "../../../theme/useTokens";
 import BackButton from "../../../components/BackButton";
 
+/** Delivery codes are six digits now (they were UUIDs, which nobody can
+ *  read aloud). Grouped in threes like a phone number: "482 913". Older
+ *  codes are shown as they are. */
+function isShortCode(code: string): boolean {
+  return /^\d{6}$/.test(code);
+}
+
+function formatCode(code: string): string {
+  return isShortCode(code) ? `${code.slice(0, 3)} ${code.slice(3)}` : code;
+}
+
+/** Digit by digit for VoiceOver, not "four hundred and eighty-two thousand". */
+function spokenCode(code: string): string {
+  return isShortCode(code) ? code.split("").join(" ") : code;
+}
+
 export default function OrderPodCodeScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -123,9 +139,12 @@ export default function OrderPodCodeScreen() {
                   </Text>
                   <Text
                     selectable
-                    className="mt-4 text-center font-bold text-2xl tracking-[0.15em] text-text-primary"
+                    accessibilityLabel={spokenCode(data.code)}
+                    className={`mt-4 text-center font-bold text-text-primary ${
+                      isShortCode(data.code) ? "text-4xl tracking-[0.12em]" : "text-2xl tracking-[0.15em]"
+                    }`}
                   >
-                    {data.code}
+                    {formatCode(data.code)}
                   </Text>
                 </>
               ) : (
@@ -136,6 +155,18 @@ export default function OrderPodCodeScreen() {
                   <View className="bg-white p-3 rounded">
                     <QRCode value={data.code} size={180} />
                   </View>
+                  {/* Short enough to read out, so it is shown here too:
+                      a rider whose camera will not focus should not need
+                      the buyer to find a toggle first. */}
+                  {isShortCode(data.code) && (
+                    <Text
+                      selectable
+                      accessibilityLabel={spokenCode(data.code)}
+                      className="mt-4 text-center font-bold text-2xl tracking-[0.12em] text-text-primary"
+                    >
+                      {formatCode(data.code)}
+                    </Text>
+                  )}
                 </>
               )}
 
