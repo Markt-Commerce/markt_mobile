@@ -63,6 +63,28 @@ export interface InitializeResponse {
   reference: string;
 }
 
+/** GET /payments/config — public payment configuration. Lets one app build
+ * adapt to whichever server it points at: "escrow" charges at checkout,
+ * "handover" places the order unpaid and charges at the door (the model
+ * Paystack approved for the live account). */
+export interface PaymentConfig {
+  payment_mode: "escrow" | "handover" | string;
+  payment_at_handover: boolean;
+  currency: string;
+  paystack_public_key?: string;
+}
+
+/** POST /payments/handover/<order_id>/initialize — starts the at-handover
+ * charge, split across the seller and rider subaccounts. */
+export interface HandoverPaymentResponse {
+  payment_id: string;
+  order_id: string;
+  authorization_url: string;
+  reference: string;
+  access_code: string;
+  amount: number;
+}
+
 /** POST /payments/checkout/initialize request — payment-first checkout:
  * reserves stock and starts payment before any Order exists. */
 export interface CheckoutPaymentInitRequest {
