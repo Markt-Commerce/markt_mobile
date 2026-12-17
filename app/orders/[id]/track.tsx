@@ -15,7 +15,7 @@ import RiderCard from "../../../components/orders/RiderCard";
 import OrderProgress from "../../../components/OrderProgress";
 import type { DeliveryState } from "../../../models/orders";
 import { useOrderTracking } from "../../../hooks/useOrderTracking";
-import { hasLiveDeliveryCode, usePodCode } from "../../../hooks/usePodCode";
+import { hasLiveDeliveryCode, isAwaitingHandoverPayment, usePodCode } from "../../../hooks/usePodCode";
 import { useTheme } from "../../../components/themeProvider";
 import { useTokens, tokensFor } from "../../../theme/useTokens";
 import { formatDateTime } from "../../../utils/datetime";
@@ -229,13 +229,15 @@ export default function TrackOrderScreen() {
                 {/* Only while there is a code to show. This was
                     unconditional, so a delivered order still invited the
                     buyer into a screen whose code had already been used. */}
-                {hasLiveDeliveryCode(pod) && (
+                {(hasLiveDeliveryCode(pod) || isAwaitingHandoverPayment(pod)) && (
                   <TouchableOpacity
                     onPress={() => router.push(`/orders/pod/${tracking.order_id}` as any)}
                     className="mt-3"
                   >
                     <Text className="text-primary text-sm font-semibold">
-                      View my delivery code →
+                      {isAwaitingHandoverPayment(pod)
+                        ? "Pay for your order →"
+                        : "View my delivery code →"}
                     </Text>
                   </TouchableOpacity>
                 )}

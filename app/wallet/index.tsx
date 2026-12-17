@@ -27,6 +27,7 @@ import { SettingsSection } from "../../components/SettingsList";
 import { useTheme } from "../../components/themeProvider";
 import { useTokens, tokensFor } from "../../theme/useTokens";
 import { useAndroidKeyboardPadding } from "../../hooks/useKeyboardOverlap";
+import { usePaymentConfig } from "../../hooks/usePaymentConfig";
 import { useToast } from "../../components/ToastProvider";
 import { formatNaira } from "../../utils/formatCurrency";
 import { friendlyErrorMessage } from "../../utils/errorMessages";
@@ -126,6 +127,11 @@ export default function WalletScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+
+  // Payment-at-handover: the server refuses wallet top-ups (Markt no longer
+  // holds customer funds), so the "Add"/"Fund" entry points are hidden.
+  // Withdrawals stay, to let any legacy balance be drained.
+  const { paymentAtHandover } = usePaymentConfig();
 
   const [topUpOpen, setTopUpOpen] = useState(false);
   const [topUpAmount, setTopUpAmount] = useState("");
@@ -324,16 +330,20 @@ export default function WalletScreen() {
               <ArrowLeft size={22} color={t.textOnPrimary} />
             </TouchableOpacity>
             <Text className="text-white text-[17px] font-bold">Wallet</Text>
-            <TouchableOpacity
-              onPress={() => setTopUpOpen(true)}
-              className="flex-row items-center"
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-              accessibilityRole="button"
-              accessibilityLabel="Add money to wallet"
-            >
-              <Plus size={18} color={t.textOnPrimary} strokeWidth={2.4} />
-              <Text className="text-white text-[14px] font-semibold ml-1">Add</Text>
-            </TouchableOpacity>
+            {paymentAtHandover ? (
+              <View className="w-10" />
+            ) : (
+              <TouchableOpacity
+                onPress={() => setTopUpOpen(true)}
+                className="flex-row items-center"
+                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                accessibilityRole="button"
+                accessibilityLabel="Add money to wallet"
+              >
+                <Plus size={18} color={t.textOnPrimary} strokeWidth={2.4} />
+                <Text className="text-white text-[14px] font-semibold ml-1">Add</Text>
+              </TouchableOpacity>
+            )}
           </View>
 
           <View className="items-center mt-6">
@@ -350,16 +360,18 @@ export default function WalletScreen() {
           </View>
 
           <View className="flex-row gap-3 mt-6">
-            <TouchableOpacity
-              onPress={() => setTopUpOpen(true)}
-              activeOpacity={0.85}
-              className="flex-1 h-12 rounded-xl bg-white items-center justify-center flex-row"
-              accessibilityRole="button"
-              accessibilityLabel="Fund wallet"
-            >
-              <Plus size={17} color={t.primaryText} strokeWidth={2.4} />
-              <Text className="text-primary font-bold text-[14px] ml-1.5">Fund</Text>
-            </TouchableOpacity>
+            {!paymentAtHandover && (
+              <TouchableOpacity
+                onPress={() => setTopUpOpen(true)}
+                activeOpacity={0.85}
+                className="flex-1 h-12 rounded-xl bg-white items-center justify-center flex-row"
+                accessibilityRole="button"
+                accessibilityLabel="Fund wallet"
+              >
+                <Plus size={17} color={t.primaryText} strokeWidth={2.4} />
+                <Text className="text-primary font-bold text-[14px] ml-1.5">Fund</Text>
+              </TouchableOpacity>
+            )}
             <TouchableOpacity
               onPress={() => setWithdrawOpen(true)}
               disabled={!canWithdraw}
@@ -380,7 +392,7 @@ export default function WalletScreen() {
         <SettingsSection title="Activity" />
       </>
     ),
-    [balance, currency, isDark, canWithdraw, router]
+    [balance, currency, isDark, canWithdraw, router, paymentAtHandover]
   );
 
   return (

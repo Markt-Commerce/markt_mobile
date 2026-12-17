@@ -25,9 +25,11 @@ export function usePodCode(orderId?: string) {
     queryFn: () => getPodCode(orderId as string),
     enabled: !!orderId,
     staleTime: 5_000,
-    // Only while a code is live. Once it is spent, or before a rider has
-    // one, there is nothing to watch for.
-    refetchInterval: (q) => (q.state.data?.ready ? 10_000 : false),
+    // While a code is live, and -- under payment-at-handover -- while the
+    // rider is at the door waiting on payment, so the code appears the moment
+    // the charge is confirmed. Otherwise nothing to watch for.
+    refetchInterval: (q) =>
+      q.state.data?.ready || q.state.data?.awaiting_payment ? 10_000 : false,
     refetchOnWindowFocus: true,
   });
 
@@ -50,4 +52,11 @@ export function usePodCode(orderId?: string) {
  */
 export function hasLiveDeliveryCode(pod?: PodCode | null): boolean {
   return !!pod?.ready && !pod?.delivered;
+}
+
+/** Payment-at-handover: the rider is at the door with the goods and the buyer
+ *  still has to pay before a delivery code is issued. The screen shows "Pay
+ *  now" in this state. */
+export function isAwaitingHandoverPayment(pod?: PodCode | null): boolean {
+  return !!pod?.awaiting_payment && !pod?.ready && !pod?.delivered;
 }

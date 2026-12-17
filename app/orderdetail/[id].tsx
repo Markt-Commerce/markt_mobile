@@ -18,7 +18,7 @@ import OrderProgress from "../../components/OrderProgress";
 import { formatDate, formatTime, parseServerDate } from "../../utils/datetime";
 import { useOrderTracking } from "../../hooks/useOrderTracking";
 import { onNotificationsChanged } from "../../utils/notificationEvents";
-import { hasLiveDeliveryCode, usePodCode } from "../../hooks/usePodCode";
+import { hasLiveDeliveryCode, isAwaitingHandoverPayment, usePodCode } from "../../hooks/usePodCode";
 import BackButton from "../../components/BackButton";
 
 function formatOrderDate(dateString?: string): string {
@@ -304,14 +304,16 @@ export default function OrderDetail() {
                     door -- and the code lived only on the track screen,
                     one tap further in. Disappears once the rider has
                     used it. */}
-                {hasLiveDeliveryCode(pod) && (
+                {(hasLiveDeliveryCode(pod) || isAwaitingHandoverPayment(pod)) && (
                   <TouchableOpacity
                     onPress={() => router.push(`/orders/pod/${id}` as any)}
                     className="mt-3"
                     accessibilityRole="button"
                   >
                     <Text className="text-primary text-sm font-semibold">
-                      View my delivery code →
+                      {isAwaitingHandoverPayment(pod)
+                        ? "Pay for your order →"
+                        : "View my delivery code →"}
                     </Text>
                   </TouchableOpacity>
                 )}
