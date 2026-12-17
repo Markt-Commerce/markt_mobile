@@ -3,6 +3,14 @@ import { View, Text } from "react-native";
 import { Check, CreditCard, Home, Package, Truck } from "lucide-react-native";
 import { useTokens } from "../theme/useTokens";
 import { formatStatus } from "../utils/formatStatus";
+import type { DeliveryState } from "../models/orders";
+import {
+  BUYER_STAGE_HINT,
+  BUYER_STAGE_LABEL,
+  BUYER_STEPS,
+  buyerStage,
+  buyerStepIndex,
+} from "../utils/buyerOrderStage";
 
 /**
  * Where an order has got to, drawn as a journey.
@@ -20,72 +28,34 @@ import { formatStatus } from "../utils/formatStatus";
  * on two different channels.
  */
 
-type StepKey = "paid" | "processing" | "shipped" | "delivered";
-
-const STEPS: { key: StepKey; label: string; Icon: React.ElementType }[] = [
-  { key: "paid", label: "Paid", Icon: CreditCard },
-  { key: "processing", label: "Processing", Icon: Package },
-  { key: "shipped", label: "Shipped", Icon: Truck },
-  { key: "delivered", label: "Delivered", Icon: Home },
-];
-
-/**
- * Which step is happening *now*. Everything before it is done.
- *
- * The old version tracked only "how many bars to fill", which was enough when
- * every filled bar looked the same. This design separates finished from
- * in-progress, so the mapping has to name the active step rather than count.
- * 4 means the journey is over and all four are ticked.
- */
-const CURRENT_STEP: Record<string, number> = {
-  pending_payment: 0,
-  pending: 0,
-  paid: 1,
-  processing: 1,
-  // Packed but not collected: past the seller, not yet with the courier. It
-  // sits on Shipped as the active step because that is what happens next.
-  ready_for_delivery: 2,
-  shipped: 2,
-  in_transit: 2,
-  delivered: 4,
-  completed: 4,
+// Steps, labels and the status → step mapping live in utils/buyerOrderStage,
+// shared with the Orders list and the tracking screen so they can't disagree.
+const STEP_ICONS: Record<string, React.ElementType> = {
+  paid: CreditCard,
+  preparing: Package,
+  on_the_way: Truck,
+  delivered: Home,
 };
-
-const TERMINAL = ["cancelled", "refunded", "returned", "failed"];
-
-/**
- * What happens next, in the buyer's terms.
- *
- * Explanatory copy derived from the status we already have — not invented
- * facts. Anything the app doesn't actually know (a courier name, an ETA) is
- * deliberately absent rather than guessed at.
- */
-const NEXT_UP: Record<string, string> = {
-  pending_payment: "Waiting for payment to confirm",
-  pending: "Waiting for payment to confirm",
-  paid: "The seller is getting your order ready",
-  processing: "The seller is getting your order ready",
-  ready_for_delivery: "Packed and waiting to be picked up",
-  shipped: "On its way to you",
-  in_transit: "On its way to you",
-  delivered: "Delivered — thanks for shopping with Markt",
-  completed: "Delivered — thanks for shopping with Markt",
-};
+const STEPS = BUYER_STEPS.map((s) => ({ ...s, Icon: STEP_ICONS[s.key] }));
 
 const DISC = 34;
 
 export default function OrderProgress({
   status,
+  deliveryState,
   hint,
 }: {
   status?: string;
+  /** The rider's state, when the order has a delivery: a pickup can land
+   *  before the order status rolls up to shipped. */
+  deliveryState?: DeliveryState | null;
   /** Overrides the derived line when the caller knows something better. */
   hint?: string;
 }) {
   const t = useTokens();
-  const key = String(status ?? "").toLowerCase();
+  const stage = buyerStage(status, deliveryState);
 
-  if (TERMINAL.includes(key)) {
+  if (buyerStepIndex(stage) < 0) {
     return (
       <View className="rounded-2xl p-4 mb-3 bg-danger-muted">
         <Text className="text-danger-text text-[11px] font-bold uppercase tracking-[1.5px]">
@@ -98,8 +68,8 @@ export default function OrderProgress({
     );
   }
 
-  const current = CURRENT_STEP[key] ?? 1;
-  const subtitle = hint ?? NEXT_UP[key];
+  const current = buyerStepIndex(stage);
+  const subtitle = hint ?? BUYER_STAGE_HINT[stage];
 
   return (
     <View className="rounded-2xl border border-border bg-surface-raised p-4 mb-3">
@@ -107,7 +77,7 @@ export default function OrderProgress({
         Status
       </Text>
       <Text className="text-[22px] font-bold mt-1 text-text-primary">
-        {formatStatus(status)}
+        {BUYER_STAGE_LABEL[stage]}
       </Text>
       {subtitle ? (
         <Text className="text-[13px] mt-1 text-text-secondary">{subtitle}</Text>

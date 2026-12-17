@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React from "react";
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Linking } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useLocalSearchParams } from "expo-router";
@@ -12,6 +12,8 @@ import {
   XCircle,
 } from "lucide-react-native";
 import RiderCard from "../../../components/orders/RiderCard";
+import OrderProgress from "../../../components/OrderProgress";
+import type { DeliveryState } from "../../../models/orders";
 import { useOrderTracking } from "../../../hooks/useOrderTracking";
 import { hasLiveDeliveryCode, usePodCode } from "../../../hooks/usePodCode";
 import { useTheme } from "../../../components/themeProvider";
@@ -21,14 +23,27 @@ import BackButton from "../../../components/BackButton";
 
 // Overall-order stage order, used only to compute the progress bar --
 // the timeline itself is rendered directly from the backend's entries.
-const STAGE_ORDER = ["created", "paid", "shipped", "delivered"];
 
+// Item-level words in the buyer's terms (utils/buyerOrderStage): an item is
+// "shipped" when a rider picks it up, and "pending" means the seller hasn't
+// accepted it yet.
 const ITEM_STATUS_LABEL: Record<string, string> = {
-  pending: "Pending",
+  pending: "Waiting for seller",
   processing: "Being prepared",
-  shipped: "Shipped",
+  shipped: "With the rider",
   delivered: "Delivered",
   cancelled: "Cancelled",
+};
+
+/** The rider's logistical status, as the delivery states the journey reads. */
+// (Values from markt_python deliveries.models.LogisticalStatus.) A code
+// waiting to be scanned is still "on the way" for the buyer: DELIVERED comes
+// from the proof of delivery, which the order status already reflects.
+const DELIVERY_STATE_FOR_LOGISTICS: Record<string, DeliveryState> = {
+  PICKED_UP: "picked_up",
+  EN_ROUTE_TO_DROPOFF: "in_transit",
+  DELIVERED_PENDING_QR: "in_transit",
+  COMPLETED: "delivered",
 };
 
 function timelineIcon(status: string, isDark: boolean) {
@@ -57,15 +72,6 @@ export default function TrackOrderScreen() {
   const { data: tracking, isLoading: loading, isError: error } = useOrderTracking(id);
   const { data: pod } = usePodCode(id);
 
-  const progressPct = useMemo(() => {
-    if (!tracking) return 0;
-    if (tracking.timeline.some((t) => t.status === "cancelled")) return 100;
-    const reached = tracking.timeline
-      .map((t) => STAGE_ORDER.indexOf(t.status))
-      .filter((i) => i >= 0);
-    const furthest = reached.length ? Math.max(...reached) : 0;
-    return Math.round(((furthest + 1) / STAGE_ORDER.length) * 100);
-  }, [tracking]);
 
   const cardClass = `rounded border p-4 bg-surface-raised border-border`;
   const labelClass = `text-sm text-text-secondary`;
@@ -97,24 +103,21 @@ export default function TrackOrderScreen() {
         </View>
       ) : (
         <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 20 }}>
-          {/* Progress header */}
+          {/* Where it is: the same journey card the order screen shows, so
+              the two can't disagree. (This was a percentage bar over its own
+              created/paid/shipped/delivered ladder, plus the raw status.) */}
           <View className="px-4">
-            <View className={cardClass}>
-              <View className="flex-row items-center justify-between">
-                <Text className="font-bold text-text-primary">
-                  Order #{tracking.order_number ?? tracking.order_id}
-                </Text>
-                <Text className="font-semibold text-text-primary">
-                  {progressPct}%
-                </Text>
-              </View>
-              <View className="mt-3 h-2 w-full rounded overflow-hidden bg-border">
-                <View className="h-2 bg-primary-fill rounded" style={{ width: `${progressPct}%` }} />
-              </View>
-              <Text className={`mt-2 text-xs capitalize ${labelClass}`}>
-                Status: {tracking.status.replace(/_/g, " ")}
-              </Text>
-            </View>
+            <Text className="mb-2 font-bold text-text-primary">
+              Order #{tracking.order_number ?? tracking.order_id}
+            </Text>
+            <OrderProgress
+              status={tracking.status}
+              deliveryState={
+                tracking.delivery?.logistical_status
+                  ? DELIVERY_STATE_FOR_LOGISTICS[tracking.delivery.logistical_status] ?? null
+                  : null
+              }
+            />
           </View>
 
           {/* Timeline */}

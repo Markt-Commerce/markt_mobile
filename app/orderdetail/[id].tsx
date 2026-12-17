@@ -173,7 +173,7 @@ export default function OrderDetail() {
             Chowdeck's checkout does this with a segmented bar; the same idea
             applies better here, where there are four steps and the buyer's real
             question is "what happens next". */}
-        <OrderProgress status={order.status} />
+        <OrderProgress status={order.status} deliveryState={order.delivery?.state} />
 
         {/* Buyer */}
         {order.buyer?.buyername ? (
