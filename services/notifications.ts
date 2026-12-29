@@ -100,25 +100,3 @@ export async function registerForPushToken(): Promise<string | null> {
   }
 }
 
-/** Fire a local notification immediately (used by the background worker). */
-export async function scheduleReminder(
-  title: string,
-  body: string,
-  data: Record<string, any> = {}
-) {
-  try {
-    await Notifications.scheduleNotificationAsync({
-      content: {
-        title,
-        body,
-        data,
-        ...(Platform.OS === "android"
-          ? { channelId: ANDROID_CHANNEL_REMINDERS }
-          : {}),
-      },
-      trigger: null, // deliver now
-    });
-  } catch (e) {
-    logger.error("scheduleReminder failed:", e);
-  }
-}

@@ -3,6 +3,7 @@ import { Text, View, Pressable, TextInput, KeyboardAvoidingView, Platform } from
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import StepDots from "../../components/auth/StepDots";
+import OnboardingHeader from "../../components/auth/OnboardingHeader";
 import { useTokens } from "../../theme/useTokens";
 import { useAndroidKeyboardPadding } from "../../hooks/useKeyboardOverlap";
 import { useUser } from "../../hooks/userContextProvider";
@@ -51,6 +52,7 @@ export default function YourName() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={{ paddingBottom: androidKeyboardPad }}
       >
+        <OnboardingHeader />
         <View className="flex-1 px-6 pt-6">
           <StepDots total={2} current={1} className="mb-10" />
 

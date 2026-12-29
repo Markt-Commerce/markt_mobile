@@ -15,18 +15,66 @@ import React, { useEffect, useState } from "react";
 import { View, Text, TouchableOpacity, ActivityIndicator, RefreshControl, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { KeyRound, Clock, PackageCheck, Type as TypeIcon } from "lucide-react-native";
+import { KeyRound, Clock, PackageCheck, Type as TypeIcon, CreditCard } from "lucide-react-native";
 import QRCode from "react-native-qrcode-svg";
-import { usePodCode } from "../../../hooks/usePodCode";
+import { usePodCode, isAwaitingHandoverPayment } from "../../../hooks/usePodCode";
+import { initializeHandoverPayment } from "../../../services/sections/payments";
 import { useTokens } from "../../../theme/useTokens";
+import { useToast } from "../../../components/ToastProvider";
+import { friendlyErrorMessage } from "../../../utils/errorMessages";
 import BackButton from "../../../components/BackButton";
+
+/** Delivery codes are six digits now (they were UUIDs, which nobody can
+ *  read aloud). Grouped in threes like a phone number: "482 913". Older
+ *  codes are shown as they are. */
+function isShortCode(code: string): boolean {
+  return /^\d{6}$/.test(code);
+}
+
+function formatCode(code: string): string {
+  return isShortCode(code) ? `${code.slice(0, 3)} ${code.slice(3)}` : code;
+}
+
+/** Digit by digit for VoiceOver, not "four hundred and eighty-two thousand". */
+function spokenCode(code: string): string {
+  return isShortCode(code) ? code.split("").join(" ") : code;
+}
 
 export default function OrderPodCodeScreen() {
   const router = useRouter();
+  const { show } = useToast();
   const { id } = useLocalSearchParams<{ id: string }>();
   const t = useTokens();
 
   const [showAsText, setShowAsText] = useState(false);
+  const [startingPayment, setStartingPayment] = useState(false);
+
+  // Payment-at-handover: the rider is at the door and the buyer pays before a
+  // code is issued. Start the split charge and hand off to the Paystack
+  // WebView; verifying it there confirms the handover payment, after which
+  // this screen (still polling) shows the code.
+  const payAtHandover = async () => {
+    if (!id || startingPayment) return;
+    try {
+      setStartingPayment(true);
+      const init = await initializeHandoverPayment(id);
+      router.push({
+        pathname: `/checkout/payscreen/${init.payment_id}`,
+        params: { authorization_url: init.authorization_url, order_id: id },
+      });
+    } catch (e) {
+      show({
+        variant: "error",
+        title: "Couldn't start payment",
+        message: friendlyErrorMessage(
+          e,
+          "Your rider may not be at the door yet. Pull down to refresh and try again."
+        ),
+      });
+    } finally {
+      setStartingPayment(false);
+    }
+  };
 
   // Polled while the code is live, and invalidated when a delivery push
   // lands. The confirm happens on the rider's phone, so this screen
@@ -101,6 +149,35 @@ export default function OrderPodCodeScreen() {
               longer needed.
             </Text>
           </View>
+        ) : isAwaitingHandoverPayment(data) ? (
+          <View className="flex-1 justify-center items-center py-16">
+            <CreditCard size={32} color={t.textPrimary} />
+            <Text className="font-semibold text-lg text-center mt-4 text-text-primary">
+              Your rider is here
+            </Text>
+            <Text className={`${labelClass} mt-2 text-center px-6`}>
+              Pay now to receive your order. Your delivery code appears here as soon as
+              the payment is confirmed.
+            </Text>
+            <TouchableOpacity
+              onPress={payAtHandover}
+              disabled={startingPayment}
+              activeOpacity={0.8}
+              className="flex-row items-center justify-center gap-2 mt-6 h-12 px-8 rounded bg-primary"
+              accessibilityRole="button"
+            >
+              {startingPayment ? (
+                <ActivityIndicator size="small" color={t.textOnPrimary} />
+              ) : (
+                <>
+                  <CreditCard size={16} color={t.textOnPrimary} />
+                  <Text className="text-sm font-bold" style={{ color: t.textOnPrimary }}>
+                    Pay now
+                  </Text>
+                </>
+              )}
+            </TouchableOpacity>
+          </View>
         ) : !data.ready || !data.code ? (
           <View className="flex-1 justify-center items-center py-16">
             <Clock size={32} color={t.textSecondary} />
@@ -123,9 +200,12 @@ export default function OrderPodCodeScreen() {
                   </Text>
                   <Text
                     selectable
-                    className="mt-4 text-center font-bold text-2xl tracking-[0.15em] text-text-primary"
+                    accessibilityLabel={spokenCode(data.code)}
+                    className={`mt-4 text-center font-bold text-text-primary ${
+                      isShortCode(data.code) ? "text-4xl tracking-[0.12em]" : "text-2xl tracking-[0.15em]"
+                    }`}
                   >
-                    {data.code}
+                    {formatCode(data.code)}
                   </Text>
                 </>
               ) : (
@@ -136,6 +216,18 @@ export default function OrderPodCodeScreen() {
                   <View className="bg-white p-3 rounded">
                     <QRCode value={data.code} size={180} />
                   </View>
+                  {/* Short enough to read out, so it is shown here too:
+                      a rider whose camera will not focus should not need
+                      the buyer to find a toggle first. */}
+                  {isShortCode(data.code) && (
+                    <Text
+                      selectable
+                      accessibilityLabel={spokenCode(data.code)}
+                      className="mt-4 text-center font-bold text-2xl tracking-[0.12em] text-text-primary"
+                    >
+                      {formatCode(data.code)}
+                    </Text>
+                  )}
                 </>
               )}
 

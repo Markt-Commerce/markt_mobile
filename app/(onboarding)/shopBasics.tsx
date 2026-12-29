@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardOverlap, keyboardScrollPadding } from '../../hooks/useKeyboardOverlap';
 import { ActivityIndicator, Text, View, Pressable, TextInput, KeyboardAvoidingView, Platform, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import OnboardingHeader from "../../components/auth/OnboardingHeader";
 import { useRouter } from "expo-router";
 import { useTokens } from "../../theme/useTokens";
 import { SuccessMark } from "../../components/illustrations/MarktIllustration";
@@ -123,6 +124,7 @@ export default function ShopBasics() {
         className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
+        <OnboardingHeader backTo="/(onboarding)/yourRole" />
         <ScrollView
           className="flex-1 px-6 pt-6"
           keyboardShouldPersistTaps="handled"

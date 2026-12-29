@@ -19,6 +19,7 @@ import { useUser } from "../../hooks/userContextProvider";
 import { AccountType } from "../../models/auth";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import OnboardingHeader from "../../components/auth/OnboardingHeader";
 import { useToast } from "../../components/ToastProvider";
 import * as Location from 'expo-location';
 import { updateUserAddress, updateSellerProfile } from "../../services/sections/profile";
@@ -232,6 +233,7 @@ export default function AddAddressScreen() {
         className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
+      <OnboardingHeader />
       <ScrollView
         className="flex-1"
           // Measured, and the screen lifts with the keyboard: these forms

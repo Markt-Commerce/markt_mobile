@@ -1,12 +1,11 @@
 /**
  * Whether the notification subsystem may load at all.
  *
- * Expo Go does not ship the native modules this feature needs: expo-background-task
- * is absent entirely (its `requireNativeModule('ExpoBackgroundTask')` throws at
- * import), and Android push was removed from Expo Go in SDK 53 (the token APIs
- * throw). So in Expo Go we skip notifications rather than crash — callers must
- * check this before importing ./notifications or ./backgroundTasks, and import
- * them dynamically so the native modules are never evaluated.
+ * Expo Go does not ship the native modules this feature needs: Android push was
+ * removed from Expo Go in SDK 53 (the token APIs throw). So in Expo Go we skip
+ * notifications rather than crash — callers must check this before importing
+ * ./notifications and import it dynamically so the native module is never
+ * evaluated.
  *
  * This module imports nothing native on purpose: it must be safe to load anywhere.
  *

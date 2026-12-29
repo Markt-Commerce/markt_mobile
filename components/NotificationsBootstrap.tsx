@@ -1,23 +1,25 @@
 /**
  * Initializes notifications on app start: foreground handler, Android channels,
- * permission request, the background reminder worker, and (when logged in)
+ * permission request, notification-tap deep-linking, and (when logged in)
  * Expo push-token registration with the backend. Renders nothing.
  *
  * Mounted once inside the provider tree in app/_layout.tsx.
  *
- * Every notification module is imported *dynamically*, gated on
- * notificationsEnabled(). Static imports would pull in expo-background-task and
- * expo-notifications, both of which resolve native modules at module scope and
- * throw in Expo Go — crashing the app before this component could opt out. Only
- * ./notificationState (plain AsyncStorage) is safe to import statically.
+ * Re-engagement reminders used to be a local on-device background worker here;
+ * they are now driven from the server (markt_python app/notifications/
+ * reengagement.py) as real push, which reaches a closed app the OS-throttled
+ * local worker could not. See docs/REENGAGEMENT_NOTIFICATIONS_SPEC.md.
+ *
+ * expo-notifications is imported *dynamically*, gated on notificationsEnabled():
+ * it resolves native modules at module scope and throws in Expo Go, which would
+ * crash the app before this component could opt out.
  */
 import { useEffect } from "react";
-import { AppState, Platform } from "react-native";
+import { Platform } from "react-native";
 import { router } from "expo-router";
 import type { EventSubscription } from "expo-modules-core";
 
 import { useUser } from "../hooks/userContextProvider";
-import { markAppOpened } from "../services/notificationState";
 import { notificationsEnabled } from "../services/notificationSupport";
 import { resolveNotificationRoute } from "../utils/notificationDeepLink";
 import { emitNotificationsChanged } from "../utils/notificationEvents";
@@ -30,17 +32,9 @@ export default function NotificationsBootstrap() {
 
   // One-time device setup.
   useEffect(() => {
-    // The worker's re-engagement rule reads this, so keep it current even when
-    // notifications themselves are unavailable.
-    markAppOpened();
-
-    const appStateSub = AppState.addEventListener("change", (s) => {
-      if (s === "active") markAppOpened();
-    });
-
     if (!enabled) {
       logger.info("notifications disabled in this environment (Expo Go?)");
-      return () => appStateSub.remove();
+      return;
     }
 
     let responseSub: EventSubscription | undefined;
@@ -52,16 +46,12 @@ export default function NotificationsBootstrap() {
         const Notifications = await import("expo-notifications");
         const { configureHandler, ensureAndroidChannels, requestPermissions } =
           await import("../services/notifications");
-        const { registerBackgroundReminders } = await import(
-          "../services/backgroundTasks"
-        );
 
         if (cancelled) return;
 
         configureHandler();
         await ensureAndroidChannels();
         await requestPermissions();
-        await registerBackgroundReminders();
 
         if (cancelled) return;
 
@@ -114,7 +104,6 @@ export default function NotificationsBootstrap() {
       cancelled = true;
       responseSub?.remove();
       receivedSub?.remove();
-      appStateSub.remove();
     };
   }, [enabled]);
 

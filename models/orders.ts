@@ -199,6 +199,11 @@ export interface PodCode {
    *  the delivery and the screen has to tell them apart. Optional because
    *  an older backend does not send it. */
   delivered?: boolean;
+  /** Payment-at-handover only: the rider is at the door with the goods but the
+   *  buyer has not paid yet, so no code is issued. The screen shows "Pay now"
+   *  instead of a code, and the code appears once payment is confirmed.
+   *  Optional because escrow servers never send it. */
+  awaiting_payment?: boolean;
 }
 
 export interface OrderCancelResponse {

@@ -72,6 +72,7 @@ import type { CartGroup } from "../../models/cart";
 import type { SavedAddress } from "../../models/addresses";
 import type { CombinedDeliveryQuote } from "../../models/delivery";
 import { useGroupQuotes } from "../../hooks/useGroupQuotes";
+import { usePaymentConfig } from "../../hooks/usePaymentConfig";
 import {
   useSpendableDiscounts,
   eligibleBase,
@@ -111,6 +112,7 @@ const formatMoney = (n?: number | string) => {
 
 function MyCartTab() {
   const router = useRouter();
+  const { paymentAtHandover } = usePaymentConfig();
   const { show } = useToast();
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
@@ -326,7 +328,19 @@ function MyCartTab() {
         setAppliedDiscount((prev) => ({ ...prev, [group.seller_id!]: null }));
         refreshDiscounts();
       }
-      router.push(`/checkout/payment-method/${checkout.order_id}`);
+      if (paymentAtHandover) {
+        // Payment-at-handover: the order is placed unpaid and paid at the
+        // door, so there is no payment step here. Send the buyer to the order,
+        // where "Pay now" appears once the rider arrives with the goods.
+        show({
+          variant: "success",
+          title: "Order placed",
+          message: "You'll pay for this order when it reaches you.",
+        });
+        router.push(`/orderdetail/${checkout.order_id}`);
+      } else {
+        router.push(`/checkout/payment-method/${checkout.order_id}`);
+      }
     } catch (e) {
       show({
         variant: "error",

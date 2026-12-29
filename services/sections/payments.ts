@@ -2,7 +2,9 @@ import {
   BankOrCardAuthorization,
   CheckoutPaymentInitRequest,
   CheckoutPaymentInitResponse,
+  HandoverPaymentResponse,
   InitializeResponse,
+  PaymentConfig,
   PaymentInit,
   Transaction,
   VerifyPaymentResponse,
@@ -88,6 +90,32 @@ export const initializeCheckoutPayment = async (
   >(`${BASE_URL}/payments/checkout/initialize`, {
     method: "POST",
     body: JSON.stringify(body),
+  });
+  return unwrapApi(response);
+};
+
+/** GET /payments/config — public; no auth needed. Reveals only the mode,
+ * currency and the Paystack *public* key, so the app can pick the escrow vs
+ * payment-at-handover flow for whichever server it's pointed at. */
+export const getPaymentConfig = async (): Promise<PaymentConfig> => {
+  const response = await request<PaymentConfig | { data: PaymentConfig }>(
+    `${BASE_URL}/payments/config`,
+    { method: "GET" }
+  );
+  return unwrapApi(response);
+};
+
+/** POST /payments/handover/<order_id>/initialize — pay an order whose goods
+ * are at the door. The backend refuses (400) until a rider is there with the
+ * goods and 409s if the order is already paid. */
+export const initializeHandoverPayment = async (
+  orderId: string
+): Promise<HandoverPaymentResponse> => {
+  const response = await request<
+    HandoverPaymentResponse | { data: HandoverPaymentResponse }
+  >(`${BASE_URL}/payments/handover/${orderId}/initialize`, {
+    method: "POST",
+    body: JSON.stringify({ platform: "mobile" }),
   });
   return unwrapApi(response);
 };

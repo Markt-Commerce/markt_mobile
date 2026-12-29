@@ -50,7 +50,7 @@ const GROUPS: Group[] = [
       },
       {
         q: "What do the order statuses mean?",
-        a: "Awaiting payment — the order exists but hasn't been paid for. Processing — the seller has accepted it and is preparing it. Shipped — it's on the way. Delivered — you or the delivery partner confirmed it arrived.",
+        a: "Awaiting payment — the order exists but hasn't been paid for. Waiting for seller — you've paid and the seller hasn't accepted it yet. Being prepared — the seller accepted it and is getting it ready. On the way — a rider has picked it up. Delivered — the rider confirmed it with your delivery code.",
       },
       {
         q: "A seller declined my order. What happens?",
