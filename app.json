@@ -24,7 +24,8 @@
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION"
       ],
-      "package": "com.marktcommerce.markt"
+      "package": "com.marktcommerce.markt",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "bundler": "metro",
@@ -42,7 +43,6 @@
         }
       ],
       "expo-asset",
-      "expo-background-task",
       [
         "expo-camera",
         {
@@ -83,7 +83,13 @@
         }
       ],
       "./plugins/withFixGoogleMapsPodspec.js",
-      "./plugins/withOptionalScreenFeatures.js"
+      "./plugins/withOptionalScreenFeatures.js",
+      [
+        "expo-notifications",
+        {
+          "color": "#E94C2A"
+        }
+      ]
     ],
     "extra": {
       "router": {},

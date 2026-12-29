@@ -25,6 +25,14 @@ const IN_FLIGHT_STATUSES = ["ready_for_delivery", "shipped"];
 
 export function resolveNotificationRoute(data: NotificationDeepLinkData): string | null {
   const { type, reference_type, reference_id, status } = data;
+
+  // Re-engagement reminders that carry no reference just open the app to the
+  // most useful surface. Handled before the reference_id guard below, since
+  // these intentionally have none. See markt_python's reengagement.py.
+  if (type === "reengagement_inactivity" || type === "streak_at_risk") {
+    return "/"; // home feed
+  }
+
   if (!reference_id) return null;
 
   // Pending buyer decisions (9.1, 10.3) -- the action is inline in the
@@ -63,6 +71,12 @@ export function resolveNotificationRoute(data: NotificationDeepLinkData): string
       return `/requestDetails/${reference_id}`;
     case "niche":
       return `/niches/${reference_id}`;
+    case "cart":
+      // Abandoned-cart reminder.
+      return `/cart`;
+    case "seller_dashboard":
+      // Seller weekly digest.
+      return `/sellerDashboard`;
     case "order_item":
       // 7.3: ITEM_UNFULFILLED -- an item Markt couldn't find a
       // replacement seller for, awaiting the buyer's escalation choice.
